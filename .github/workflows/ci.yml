@@ -1,10 +1,7 @@
 name: CI
 
-# The job names are the checks that the ci-checks ruleset requires. Each script
-# passes with a message until its folder (server/, app/, web/) has code.
-#
-# The release bot's PRs skip every check: they only change the version and the
-# changelog, and release.yml tests the code again before it ships.
+# The job names are the checks that the ci-checks ruleset requires. This repo has
+# no server and no website, so "server" and "images" pass with a message.
 
 on:
   pull_request:
@@ -46,7 +43,7 @@ jobs:
       - name: Analyze and test the app
         run: scripts/validate-app.sh
 
-  # Release builds the APK; this catches a broken Gradle setup on the PR.
+  # Catches a broken Gradle setup in the two tiny apps.
   android:
     if: ${{ github.event.pull_request.user.login != 'kevin-llm-release-bot[bot]' }}
     runs-on: ubuntu-latest

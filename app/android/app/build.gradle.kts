@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.kevin_the_llm.kevintemplate"
+    namespace = "io.github.kevin_the_llm.sharedloginexample"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,18 +15,23 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.kevin_the_llm.kevintemplate"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // No signing here, on purpose: scripts/build-apk.sh signs the
-            // release with the release key.
-            signingConfig = null
+    // Two apps from one codebase, with the ids of real Kevin apps: the plugin
+    // trusts no others. Both get this computer's debug key.
+    flavorDimensions += "app"
+    productFlavors {
+        create("mail") {
+            dimension = "app"
+            applicationId = "io.github.kevin_the_llm.kevinmail"
+        }
+        create("calendar") {
+            dimension = "app"
+            applicationId = "io.github.kevin_the_llm.kevincalendar"
         }
     }
 }

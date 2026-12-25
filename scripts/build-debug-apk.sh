@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the debug APK, to catch a broken Gradle setup on the pull request
+# Builds the debug APKs of both tiny apps, to catch a broken Gradle setup on the pull request
 # instead of at release. Needs Flutter and the Android SDK.
 #   scripts/build-debug-apk.sh
 set -euo pipefail
@@ -14,7 +14,8 @@ main() {
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
   flutter pub get --enforce-lockfile
-  flutter build apk --debug
+  flutter build apk --debug --flavor mail
+  flutter build apk --debug --flavor calendar
 }
 
 main "$@"

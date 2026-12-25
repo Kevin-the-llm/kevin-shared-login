@@ -1,5 +1,4 @@
-# The PR title becomes the commit on main. release-please reads it to pick the
-# next version and to write CHANGELOG.md, which F-Droid shows as "What's new".
+# The PR title becomes the commit on main, so it is a Conventional Commit.
 name: PR title
 
 on:

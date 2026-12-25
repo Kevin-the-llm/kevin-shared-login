@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android hides other apps unless they are named here. The same list is
+         in KevinApps.kt. -->
+    <queries>
+        <package android:name="io.github.kevin_the_llm.kevin"/>
+        <package android:name="io.github.kevin_the_llm.kevinmail"/>
+        <package android:name="io.github.kevin_the_llm.kevincalendar"/>
+        <package android:name="io.github.kevin_the_llm.kevintexts"/>
+    </queries>
+</manifest>
