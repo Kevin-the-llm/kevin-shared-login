@@ -35,20 +35,27 @@ internal object LenderLine {
      * Asks Dart and waits, so never call it on the main thread. Null when no
      * answer came in time.
      */
-    fun ask(question: Map<String, String?>, startEngine: () -> Unit): String? {
+    fun ask(
+        question: Map<String, String?>,
+        secondsToWait: Long = ANSWER_SECONDS,
+        startEngine: () -> Unit,
+    ): String? {
         val answer = CompletableFuture<String?>()
+        val askWhenReady = { channel: MethodChannel -> sendQuestion(channel, question, answer) }
         mainThread.post {
             val channel = readyChannels.lastOrNull()
             if (channel != null) {
-                sendQuestion(channel, question, answer)
+                askWhenReady(channel)
             } else {
-                waitingForReady.add { sendQuestion(it, question, answer) }
+                waitingForReady.add(askWhenReady)
                 startEngine()
             }
         }
         return try {
-            answer.get(ANSWER_SECONDS, TimeUnit.SECONDS)
+            answer.get(secondsToWait, TimeUnit.SECONDS)
         } catch (tooSlow: TimeoutException) {
+            // The caller was told that it failed, so a late sign-out must not run.
+            mainThread.post { waitingForReady.remove(askWhenReady) }
             null
         }
     }

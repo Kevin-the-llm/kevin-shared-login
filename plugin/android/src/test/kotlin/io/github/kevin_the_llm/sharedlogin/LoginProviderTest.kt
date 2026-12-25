@@ -144,6 +144,25 @@ class LoginProviderTest {
     }
 
     @Test
+    fun dropsAQuestionThatNobodyWaitsForAnymore() {
+        val lateAnswer = CompletableFuture<String?>()
+        val askingThread = Thread {
+            lateAnswer.complete(LenderLine.ask(mapOf("question" to "signOut"), secondsToWait = 1) {})
+        }
+        askingThread.start()
+        while (askingThread.isAlive) {
+            shadowOf(Looper.getMainLooper()).idle()
+            askingThread.join(5)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        LenderLine.lenderReady(dartChannel)
+
+        assertNull(lateAnswer.get(1, TimeUnit.SECONDS))
+        assertNull(dart.question)
+    }
+
+    @Test
     fun refusesAKevinNameWithAnotherKey() {
         install(CALENDAR, CALENDAR_UID, "another key")
         assertRefused(CALENDAR_UID)
