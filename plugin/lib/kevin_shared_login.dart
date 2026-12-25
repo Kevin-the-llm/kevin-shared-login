@@ -127,13 +127,14 @@ class SharedLogin {
   }
 
   /// How many changes the other apps would lose by signing out now. An app
-  /// that gives no answer counts as none.
+  /// that gives no readable answer counts as none.
   Future<int> countOtherWaitingChanges() async {
     var total = 0;
     for (final app in kevinApps) {
       try {
         final answer = await _ask(app, 'waitingChanges');
-        if (answer != null) total += answer['count'] as int;
+        final count = answer?['count'];
+        if (count is int) total += count;
       } on PlatformException {
         continue;
       }
@@ -167,15 +168,27 @@ class SharedLogin {
   }
 
   /// Null when [app] isn't installed or can't share a login. Throws a
-  /// PlatformException when it is there but gives no answer.
+  /// PlatformException when it is there but gives no readable answer.
   Future<Map<String, Object?>?> _ask(String app, String question, {String? refusedToken}) async {
     final arguments = {'app': app, 'question': question, 'refusedToken': refusedToken};
     final answer = await _channel
         .invokeMethod<String>('ask', arguments)
         .timeout(_longestWait, onTimeout: () => throw PlatformException(code: 'no_answer'));
     if (answer == null) return null;
-    return jsonDecode(answer) as Map<String, Object?>;
+    return _readJson(answer);
   }
+}
+
+/// The other app can have another version of this plugin, so its answer may be
+/// anything.
+Map<String, Object?> _readJson(String answer) {
+  try {
+    final json = jsonDecode(answer);
+    if (json is Map<String, Object?>) return json;
+  } on FormatException {
+    // Reported below, like JSON that is not a map.
+  }
+  throw PlatformException(code: 'unreadable_answer');
 }
 
 /// Answers one question from another app, as JSON. [LoginProvider] has already
@@ -210,15 +223,7 @@ Map<String, Object?> _writeBorrowAnswer(BorrowAnswer answer, {required String ca
 BorrowAnswer _readBorrowAnswer(Map<String, Object?> json) {
   switch (json['status']) {
     case 'lent':
-      return BorrowAnswer.lent(
-        LentLogin(
-          accessToken: json['accessToken'] as String,
-          kevinAddress: json['kevinAddress'] as String,
-          trustsPhoneCas: json['trustsPhoneCas'] as bool,
-          loginId: json['loginId'] as String,
-          pictureKey: json['pictureKey'] as String?,
-        ),
-      );
+      return _readLentLogin(json);
     case 'signedOut':
       return const BorrowAnswer.signedOut();
     case 'notHome':
@@ -226,4 +231,27 @@ BorrowAnswer _readBorrowAnswer(Map<String, Object?> json) {
   }
   // Also for a word that only a newer version of the other app knows.
   return const BorrowAnswer.tryAgain();
+}
+
+/// Answers tryAgain when a field is missing or of another type.
+BorrowAnswer _readLentLogin(Map<String, Object?> json) {
+  final accessToken = json['accessToken'];
+  final kevinAddress = json['kevinAddress'];
+  final trustsPhoneCas = json['trustsPhoneCas'];
+  final loginId = json['loginId'];
+  final pictureKey = json['pictureKey'];
+  if (accessToken is! String) return const BorrowAnswer.tryAgain();
+  if (kevinAddress is! String) return const BorrowAnswer.tryAgain();
+  if (trustsPhoneCas is! bool) return const BorrowAnswer.tryAgain();
+  if (loginId is! String) return const BorrowAnswer.tryAgain();
+  if (pictureKey is! String?) return const BorrowAnswer.tryAgain();
+  return BorrowAnswer.lent(
+    LentLogin(
+      accessToken: accessToken,
+      kevinAddress: kevinAddress,
+      trustsPhoneCas: trustsPhoneCas,
+      loginId: loginId,
+      pictureKey: pictureKey,
+    ),
+  );
 }

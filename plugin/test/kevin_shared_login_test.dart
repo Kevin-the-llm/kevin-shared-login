@@ -22,6 +22,7 @@ const lentLogin = LentLogin(
 class FakePhone {
   final answers = <String, Map<String, Object?>>{};
   final appsWithoutAnswer = <String>{};
+  final appsWithBrokenJson = <String>{};
   final asked = <String>[];
 
   Future<Object?> handle(MethodCall call) async {
@@ -29,6 +30,7 @@ class FakePhone {
     final app = call.arguments['app'] as String;
     asked.add('$app ${call.arguments['question']}');
     if (appsWithoutAnswer.contains(app)) throw PlatformException(code: 'no_answer');
+    if (appsWithBrokenJson.contains(app)) return 'not json';
     final answer = answers[app];
     return answer == null ? null : jsonEncode(answer);
   }
@@ -132,6 +134,32 @@ void main() {
     test('tries again later on an answer it does not know', () async {
       phone.answers[mail] = {'status': 'something new'};
       expect((await sharedLogin.borrow()).status, BorrowStatus.tryAgain);
+    });
+  });
+
+  group('an app with another version of the plugin', () {
+    test('does not stop the search when its login lacks a field', () async {
+      phone.answers[kevin] = {'status': 'lent', 'accessToken': 'token-1'};
+      phone.answers[mail] = lent('token-2');
+      expect((await sharedLogin.borrow()).login!.accessToken, 'token-2');
+    });
+
+    test('does not stop the search when its answer is not JSON', () async {
+      phone.appsWithBrokenJson.add(kevin);
+      phone.answers[mail] = lent('token-2');
+      expect((await sharedLogin.borrow()).login!.accessToken, 'token-2');
+    });
+
+    test('counts as no waiting changes when its count is unreadable', () async {
+      phone.appsWithBrokenJson.add(kevin);
+      phone.answers[mail] = {'count': 'many'};
+      phone.answers[calendar] = {'count': 2};
+      expect(await sharedLogin.countOtherWaitingChanges(), 2);
+    });
+
+    test('may still be signed in when its answer is unreadable', () async {
+      phone.appsWithBrokenJson.add(mail);
+      expect(await sharedLogin.signOutOthers(), [mail]);
     });
   });
 
