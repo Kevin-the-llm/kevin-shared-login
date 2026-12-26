@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# validate-app.sh -- the checks that need no phone: the analyzer, the plugin's
-# Dart tests and its Kotlin tests.
+# validate-app.sh -- the checks that need no phone: the analyzer, the Dart tests
+# of both packages and the plugin's Kotlin tests.
 # CI runs this file, so a new check is an edit here, not to the workflow.
 #
 #   ./scripts/validate-app.sh    # from anywhere; needs the Android SDK and
@@ -9,8 +9,9 @@
 set -euo pipefail
 
 test_dart_code() {
+  local package_directory="$1"
   (
-    cd plugin
+    cd "$package_directory"
     flutter pub get
     flutter analyze
     flutter test
@@ -36,7 +37,8 @@ main() {
     # The checkout belongs to another user than the container's root.
     git config --global --add safe.directory '*'
   fi
-  test_dart_code
+  test_dart_code plugin
+  test_dart_code sign_in
   test_kotlin_code
   echo "All app checks passed."
 }

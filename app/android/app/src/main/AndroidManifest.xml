@@ -16,11 +16,6 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Exported, because other apps ask it. It checks who they are. -->
-        <provider
-            android:name=".ExampleLoginProvider"
-            android:authorities="${applicationId}.login"
-            android:exported="true"/>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2"/>
