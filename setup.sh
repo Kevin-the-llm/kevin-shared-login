@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One-time setup for a repo made from this template. GitHub does not copy
-# rulesets, secrets or settings from a template, so this applies them.
+# One-time setup for this repo. GitHub does not copy rulesets, secrets or
+# settings from the template it was made from, so this applies them.
 #
-#   ./setup.sh kevin-the-llm/NEW-REPO
+#   ./setup.sh kevin-the-llm/kevin-shared-login
 #
 # Needs the gh CLI, signed in as an admin of the repo. Safe to run again.
 set -euo pipefail
@@ -10,7 +10,7 @@ set -euo pipefail
 repo="${1:?usage: ./setup.sh OWNER/REPO}"
 template_directory="$(cd "$(dirname "$0")" && pwd)"
 
-# Squash merges use the PR title, which release-please reads.
+# The PR title becomes the commit on main.
 apply_repo_settings() {
   echo "== Repo settings: auto-merge, squash merges, delete merged branches"
   gh api -X PATCH "repos/$repo" \
@@ -46,10 +46,7 @@ list_missing_secrets() {
   for secret_name in \
     CLAUDE_CODE_OAUTH_TOKEN \
     MERGE_BOT_CLIENT_ID MERGE_BOT_PRIVATE_KEY \
-    SECURITY_BOT_CLIENT_ID SECURITY_BOT_PRIVATE_KEY \
-    RELEASE_BOT_CLIENT_ID RELEASE_BOT_PRIVATE_KEY \
-    ANDROID_SIGNING_KEYSTORE_BASE64 ANDROID_SIGNING_STORE_PASSWORD \
-    ANDROID_SIGNING_KEY_ALIAS ANDROID_SIGNING_KEY_PASSWORD; do
+    SECURITY_BOT_CLIENT_ID SECURITY_BOT_PRIVATE_KEY; do
     if grep -qx "$secret_name" <<< "$known_secrets"; then
       echo "   ok      $secret_name"
     else
@@ -63,9 +60,8 @@ main() {
   apply_repo_settings
   apply_ruleset protect-main
   apply_ruleset ci-checks
-  apply_ruleset protect-release-branches
   list_missing_secrets
-  echo "== By hand: install the merge, security and release bots on $repo."
+  echo "== By hand: install the merge and security bots on $repo."
 }
 
 main
