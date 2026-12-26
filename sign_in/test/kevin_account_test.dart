@@ -19,12 +19,15 @@ void main() {
   late List<String> owners;
   late KevinAccount account;
 
-  KevinAccount makeAccount({String? serviceName = 'calendar'}) => KevinAccount(
+  KevinAccount makeAccount({
+    String? serviceName = 'calendar',
+    Future<void> Function(String owner)? prepareFor,
+  }) => KevinAccount(
     settings: SignInSettings(
       appName: 'Kevin Calendar',
       serviceName: serviceName,
       checkAccess: serviceName == null ? null : (session) => session.send('GET', '/v1/me'),
-      prepareFor: (owner) async => owners.add(owner),
+      prepareFor: prepareFor ?? (owner) async => owners.add(owner),
     ),
     http: http,
     store: store,
@@ -78,6 +81,19 @@ void main() {
       expect(account.session, isNull);
       expect(await store.read('kevin.refresh'), isNull);
       expect(owners, isEmpty);
+    });
+
+    test('keeps no login when the old data could not be deleted', () async {
+      account = makeAccount(prepareFor: (owner) async => throw Exception('The disk is full'));
+
+      final signingIn = signIn();
+      // For the logout.
+      http.answer(200, '');
+      await expectLater(signingIn, throwsException);
+      account = makeAccount();
+      await account.useKeptLogin();
+
+      expect(account.session, isNull);
     });
 
     test('an app without a service needs only the login', () async {

@@ -144,6 +144,19 @@ void main() {
     expect(otherApps.refusedTokens, hasLength(1));
   });
 
+  testWidgets('does not borrow during a sign-in', (tester) async {
+    final signIn = makeSignIn();
+    await _openOnPhone(tester, signIn);
+    http.answer(200, '{"token": "own-token"}', cookies: {'refreshToken': 'first-key'});
+
+    final signingIn = signIn.signIn('kevin.example.com', 'alex@example.com', 'secret');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await signingIn;
+
+    expect(otherApps.refusedTokens, hasLength(1));
+  });
+
   testWidgets('does not borrow without a screen', (tester) async {
     tester.binding.resetInternalState();
     letBorrow();

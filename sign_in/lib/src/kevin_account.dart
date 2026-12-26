@@ -148,25 +148,22 @@ class KevinAccount {
     final login = KevinLogin(http: http, authBase: kevinAddress, store: store);
     await login.signIn(email, password);
     final newSession = _makeSession(login, kevinAddress, serviceAddress);
-    await _checkAccessOrSignOut(newSession);
-    await _open(newSession, email);
+    try {
+      await settings.checkAccess?.call(newSession);
+      await _open(newSession, email);
+    } on Exception catch (problem) {
+      // A login that is left here would open the app at the next start.
+      await login.signOut();
+      if (problem is! SignInAgain) rethrow;
+      // The password was right, but the app's service refuses the person.
+      throw SignInFailed("This account can't use ${settings.appName}.");
+    }
   }
 
   /// Before the login is kept, so that it never goes to an older address.
   Future<void> _keepAddresses(String kevinAddress, String? serviceAddress) async {
     await store.write(_kevinAddressKey, kevinAddress);
     await store.write(_serviceAddressKey, serviceAddress);
-  }
-
-  /// The password was right, but the app's service can still refuse the person.
-  Future<void> _checkAccessOrSignOut(KevinSession newSession) async {
-    try {
-      await settings.checkAccess?.call(newSession);
-    } on Exception catch (problem) {
-      await newSession.login.signOut();
-      if (problem is! SignInAgain) rethrow;
-      throw SignInFailed("This account can't use ${settings.appName}.");
-    }
   }
 
   Future<void> _open(KevinSession newSession, String email) async {

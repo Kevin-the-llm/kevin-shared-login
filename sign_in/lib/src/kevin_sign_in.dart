@@ -44,6 +44,9 @@ class KevinSignIn extends ChangeNotifier {
   /// Meanwhile another app can still have a login, which must not come back.
   bool _isSigningOut = false;
 
+  /// Two logins at the same time would mix up whose data is kept.
+  bool _isSigningIn = false;
+
   bool _isFirstLook = false;
   bool _isDemo = false;
   String? _borrowProblem;
@@ -80,7 +83,7 @@ class KevinSignIn extends ChangeNotifier {
   /// while the person looks at the app: after a sign-out of all the apps, one in
   /// the background must not find a login that is about to end.
   void _lookForLogin() {
-    if (!_isVisible || _isSigningOut || _isDemo) return;
+    if (!_isVisible || _isSigningOut || _isSigningIn || _isDemo) return;
     if (session != null || _borrowing != null || account.sharedLogin == null) return;
     _borrowing = _borrowLogin().whenComplete(() => _borrowing = null);
   }
@@ -125,10 +128,14 @@ class KevinSignIn extends ChangeNotifier {
 
   /// Signs in. Throws why it didn't work.
   Future<void> signIn(String typedAddress, String email, String password) async {
-    // Two logins at the same time would mix up whose data is kept.
-    final hasBorrowed = await _borrowing ?? false;
-    if (hasBorrowed) return;
-    await account.signIn(typedAddress, email, password);
+    _isSigningIn = true;
+    try {
+      final hasBorrowed = await _borrowing ?? false;
+      if (hasBorrowed) return;
+      await account.signIn(typedAddress, email, password);
+    } finally {
+      _isSigningIn = false;
+    }
     _showSession();
     notifyListeners();
   }
