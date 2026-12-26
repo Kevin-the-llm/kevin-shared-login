@@ -1,11 +1,15 @@
 // Two tiny apps from one codebase, for scripts/qa-phone.sh. They have the ids of
 // real Kevin apps, because the plugin trusts no others.
 //
-//  - mail has a made-up login of its own, and lends it.
+//  - mail has a made-up login of its own, and lends it. It also checks the
+//    vault of kevin_sign_in.
 //  - calendar borrows, and writes each answer to the phone's log.
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kevin_shared_login/kevin_shared_login.dart';
+// The real vault, without a server to sign in to.
+// ignore: implementation_imports
+import 'package:kevin_sign_in/src/android_phone.dart';
 
 final sharedLogin = SharedLogin();
 
@@ -14,6 +18,7 @@ Future<void> main() async {
   runApp(const ColoredBox(color: Color(0xFFFFF4E0)));
   if (appFlavor == 'mail') {
     await sharedLogin.startLending(MadeUpLogin().lender);
+    await checkVault();
   } else {
     await borrowAndSignOut();
   }
@@ -42,6 +47,17 @@ class MadeUpLogin {
       ),
     );
   }
+}
+
+/// Seals a secret on the phone, reads it back and deletes it.
+Future<void> checkVault() async {
+  const vault = VaultSecretStore();
+  await vault.write('test', 'secret');
+  final kept = await vault.read('test');
+  await vault.write('test', null);
+  final deleted = await vault.read('test');
+  final cas = await readPhoneCas();
+  debugPrint('QA vault: $kept $deleted ${cas.usesPhoneCas}');
 }
 
 /// Borrows, renews, and signs the other app out.

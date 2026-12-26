@@ -135,6 +135,8 @@ check_lending() {
   expect_in_log "QA first: lent token-1"
   expect_in_log "QA renewed: lent token-2"
   expect_in_log "QA after sign-out: signedOut"
+  # From the mail app, which has no screen here.
+  expect_in_log "QA vault: secret null false"
 }
 
 check_false_calendar() {
