@@ -1,7 +1,8 @@
 name: QA
 
-# Uses the real app like a person would: app/integration_test/qa_test.dart, on
-# a test phone and in a browser. A new QA step goes there, not here.
+# Installs two tiny apps on a test phone and has them lend a login to each other.
+# A new QA step goes in scripts/qa-phone.sh. This repo has no website, so
+# "qa-website" passes with a message.
 
 on:
   pull_request:
@@ -38,7 +39,7 @@ jobs:
       - name: Let the test phone use KVM
         run: sudo chmod 666 /dev/kvm
 
-      - name: Use the app on a test phone
+      - name: Lend a login between two apps on a test phone
         run: scripts/qa-phone.sh
 
   qa-website:
