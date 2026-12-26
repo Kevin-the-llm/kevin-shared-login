@@ -109,6 +109,14 @@ void main() {
     expect(http.sent.single.url.toString(), 'https://kevin.example.com/api/auth/login');
   });
 
+  testWidgets('an app without other Kevin apps opens on sign-in', (tester) async {
+    final signIn = KevinSignIn.inMemory(const SignInSettings(appName: 'Kevin Test'));
+    addTearDown(signIn.dispose);
+    await _openOnPhone(tester, signIn);
+
+    expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
   testWidgets('says what is missing or wrong', (tester) async {
     await _openOnPhone(tester, makeSignIn());
 

@@ -76,6 +76,10 @@ class KevinAccount {
     return account;
   }
 
+  /// Signed out, with nothing kept and no other Kevin apps.
+  factory KevinAccount.inMemory(SignInSettings settings) =>
+      KevinAccount(settings: settings, http: HomeHttp.create(), store: MemorySecretStore());
+
   /// The browser's cookie can't be read, so one renewal has to tell whether it
   /// still counts.
   @visibleForTesting

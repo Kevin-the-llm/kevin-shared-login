@@ -27,6 +27,11 @@ class KevinSignIn extends ChangeNotifier {
   static Future<KevinSignIn> start(SignInSettings settings) async =>
       KevinSignIn(await KevinAccount.start(settings));
 
+  /// Signed out, with nothing kept and no other Kevin apps. For an app's tests,
+  /// which have no Android to ask.
+  factory KevinSignIn.inMemory(SignInSettings settings) =>
+      KevinSignIn(KevinAccount.inMemory(settings));
+
   final KevinAccount account;
   late final AppLifecycleListener _lifecycle;
 

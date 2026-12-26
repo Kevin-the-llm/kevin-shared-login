@@ -48,7 +48,8 @@ An app made from the template has this already.
 3. Make `SignInGate` the `home` of the `MaterialApp`. It shows the app once
    somebody is signed in, and hands it a `KevinSession` for calls to its service.
 4. A "Sign out" button calls `askToSignOut`.
-5. In Kotlin, `MainActivity` extends `KevinActivity`. The package brings the
+5. In the app's tests, `KevinSignIn.inMemory` needs no phone.
+6. In Kotlin, `MainActivity` extends `KevinActivity`. The package brings the
    login provider, so the manifest needs nothing.
 
 On the web, the page asks for the login at `/kevin/api/auth/` on its own host.
