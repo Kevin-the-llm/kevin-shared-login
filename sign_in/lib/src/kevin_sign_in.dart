@@ -104,6 +104,9 @@ class KevinSignIn extends ChangeNotifier {
           'the VPN?',
     BorrowResult.notAllowed =>
       "The account of your other Kevin apps can't use $appName. Sign in with another one.",
+    BorrowResult.noService =>
+      "You are signed in to another Kevin app, but your Kevin server doesn't have $appName yet. "
+          'Turn it on there, then open this app again.',
   };
 
   void _showSession() {

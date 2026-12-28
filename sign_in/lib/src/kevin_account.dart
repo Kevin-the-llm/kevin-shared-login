@@ -29,6 +29,14 @@ enum BorrowResult {
 
   /// The app's service doesn't let that person in.
   notAllowed,
+
+  /// Kevin's server doesn't list the app's service, like before it is turned on.
+  noService,
+}
+
+/// Kevin's server answered, and has no service for the app.
+class ServiceMissing extends SignInFailed {
+  const ServiceMissing(super.message);
 }
 
 class KevinAccount {
@@ -186,8 +194,9 @@ class KevinAccount {
       return BorrowResult.notHome;
     } on SignInAgain {
       return BorrowResult.notAllowed;
+    } on ServiceMissing {
+      return BorrowResult.noService;
     } on Exception {
-      // Like a server without the app's service. The sign-in screen says more.
       return BorrowResult.nothing;
     }
   }
@@ -239,12 +248,11 @@ class KevinAccount {
     final serviceName = settings.serviceName;
     if (serviceName == null) return null;
     final response = await http.send('GET', Uri.parse('$kevinAddress$serverListPath'));
-    final serviceAddress = response.status == 200
-        ? listedServiceAddress(response.body, serviceName)
-        : null;
-    if (serviceAddress == null) {
-      throw SignInFailed('This Kevin server has no service for ${settings.appName}.');
-    }
+    final problem = 'This Kevin server has no service for ${settings.appName}.';
+    if (response.status != 200) throw SignInFailed(problem);
+    if (isServiceUnlisted(response.body, serviceName)) throw ServiceMissing(problem);
+    final serviceAddress = listedServiceAddress(response.body, serviceName);
+    if (serviceAddress == null) throw SignInFailed(problem);
     return serviceAddress;
   }
 
