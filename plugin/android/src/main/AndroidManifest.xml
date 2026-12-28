@@ -6,5 +6,6 @@
         <package android:name="io.github.kevin_the_llm.kevinmail"/>
         <package android:name="io.github.kevin_the_llm.kevincalendar"/>
         <package android:name="io.github.kevin_the_llm.kevintexts"/>
+        <package android:name="io.github.kevin_the_llm.kevintasks"/>
     </queries>
 </manifest>
