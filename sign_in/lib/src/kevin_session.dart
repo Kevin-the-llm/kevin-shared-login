@@ -45,6 +45,20 @@ class KevinSession {
     }
   }
 
+  /// Opens an answer at [path] that stays open and comes in lines, like the live
+  /// changes of the app's service. Close it when the app is done with it.
+  /// Throws [NotHome], or [SignInAgain] when the service refuses the login.
+  Future<HomeStream> openStream(String path, {Map<String, String> headers = const {}}) async {
+    final address = serviceAddress;
+    if (address == null) throw StateError('This app has no serviceName');
+    try {
+      return await _openStreamWithLogin(Uri.parse('$address$path'), headers);
+    } on SignInAgain {
+      onEnded?.call();
+      rethrow;
+    }
+  }
+
   /// The email address of the person, from Kevin's server. Not on the web, where
   /// only the sign-in calls reach that server.
   Future<String> askOwner() async {
@@ -83,6 +97,34 @@ class KevinSession {
       throw const SignInAgain();
     }
     return response;
+  }
+
+  /// Opens one stream. A refused token is renewed once, as in [_sendWithLogin].
+  Future<HomeStream> _openStreamWithLogin(Uri url, Map<String, String> headers) async {
+    var token = await login.token();
+    var stream = await _openStreamWithToken(token, url, headers);
+    if (stream.status == 401) {
+      stream.close();
+      login.dropToken(token);
+      token = await login.renew();
+      stream = await _openStreamWithToken(token, url, headers);
+    }
+    if (stream.status == 200) return stream;
+    stream.close();
+    if (stream.status == 401) {
+      await login.forget();
+      throw const SignInAgain();
+    }
+    throw const NotHome();
+  }
+
+  Future<HomeStream> _openStreamWithToken(String token, Uri url, Map<String, String> headers) {
+    final allHeaders = {
+      'Accept': 'text/event-stream',
+      ...headers,
+      'Authorization': 'Bearer $token',
+    };
+    return http.stream(url, headers: allHeaders);
   }
 
   Future<HomeResponse> _sendWithToken(

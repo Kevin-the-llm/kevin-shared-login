@@ -47,6 +47,7 @@ An app made from the template has this already.
 
 3. Make `SignInGate` the `home` of the `MaterialApp`. It shows the app once
    somebody is signed in, and hands it a `KevinSession` for calls to its service.
+   Its `openStream` opens an answer that stays open, for live changes.
 4. A "Sign out" button calls `askToSignOut`.
 5. In the app's tests, `KevinSignIn.inMemory` needs no phone.
 6. In Kotlin, `MainActivity` extends `KevinActivity`. The package brings the
