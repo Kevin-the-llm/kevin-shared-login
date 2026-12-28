@@ -249,10 +249,10 @@ class KevinAccount {
     if (serviceName == null) return null;
     final response = await http.send('GET', Uri.parse('$kevinAddress$serverListPath'));
     final problem = 'This Kevin server has no service for ${settings.appName}.';
-    // A proxy's error page says nothing about the services.
     if (response.status != 200) throw SignInFailed(problem);
+    if (isServiceUnlisted(response.body, serviceName)) throw ServiceMissing(problem);
     final serviceAddress = listedServiceAddress(response.body, serviceName);
-    if (serviceAddress == null) throw ServiceMissing(problem);
+    if (serviceAddress == null) throw SignInFailed(problem);
     return serviceAddress;
   }
 

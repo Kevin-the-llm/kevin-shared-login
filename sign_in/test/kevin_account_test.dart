@@ -182,8 +182,12 @@ void main() {
       expect(await account.borrowLogin(), BorrowResult.noService);
       expect(account.session, isNull);
 
-      http.answer(502, '<html>');
-      expect(await account.borrowLogin(), BorrowResult.nothing);
+      // None of these says that the service is not there.
+      const unsafeList = '{"calendar": "http://calendar.example.com"}';
+      for (final (status, body) in [(502, '{}'), (200, '<html>'), (200, unsafeList)]) {
+        http.answer(status, body);
+        expect(await account.borrowLogin(), BorrowResult.nothing, reason: '$status $body');
+      }
     });
 
     test('says so away from home', () async {

@@ -28,16 +28,27 @@ bool isSafeServerAddress(String address) {
 /// The address of [serviceName], like "calendar", in the body of Kevin's server
 /// list. Null if the list has none that is safe.
 String? listedServiceAddress(String serverListBody, String serviceName) {
+  final address = _readServerList(serverListBody)?[serviceName];
+  if (address is! String || !isSafeServerAddress(address)) return null;
+  return _withoutSlashAtEnd(address);
+}
+
+/// Whether the body is Kevin's server list and doesn't name [serviceName]. A page
+/// from a proxy is no list, so it says nothing about the service.
+bool isServiceUnlisted(String serverListBody, String serviceName) {
+  final serverList = _readServerList(serverListBody);
+  return serverList != null && !serverList.containsKey(serviceName);
+}
+
+/// Returns null for anything but a JSON object.
+Map<String, Object?>? _readServerList(String body) {
   final Object? serverList;
   try {
-    serverList = jsonDecode(serverListBody);
+    serverList = jsonDecode(body);
   } on FormatException {
     return null;
   }
-  if (serverList is! Map) return null;
-  final address = serverList[serviceName];
-  if (address is! String || !isSafeServerAddress(address)) return null;
-  return _withoutSlashAtEnd(address);
+  return serverList is Map<String, Object?> ? serverList : null;
 }
 
 String _withoutSlashAtEnd(String address) => address.replaceAll(RegExp(r'/+$'), '');
