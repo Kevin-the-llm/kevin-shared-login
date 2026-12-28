@@ -57,13 +57,17 @@ HomeStream makeHomeStream(int status, Stream<List<int>> bytes, {required void Fu
       .transform(const LineSplitter())
       .listen(
         lines.add,
-        onError: (Object _) => lines.addError(const NotHome()),
+        onError: (Object _) {
+          lines.addError(const NotHome());
+          unawaited(lines.close());
+        },
         onDone: lines.close,
         cancelOnError: true,
       );
   return HomeStream(status, lines.stream, () {
     onClose();
-    unawaited(subscription.cancel());
+    // On the web the read that waits fails when it is aborted. That is no error.
+    subscription.cancel().ignore();
     unawaited(lines.close());
   });
 }

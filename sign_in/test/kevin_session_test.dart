@@ -137,5 +137,33 @@ void main() {
       expect(await lines, isEmpty);
       expect(timesClosed, 1);
     });
+
+    test('closing is quiet when the waiting read then fails', () async {
+      final read = Completer<List<int>>();
+      Stream<List<int>> readBytes() async* {
+        yield await read.future;
+      }
+
+      // On the web, closing aborts the read that waits.
+      final stream = makeHomeStream(
+        200,
+        readBytes(),
+        onClose: () => read.completeError(Exception('Aborted')),
+      );
+      final lines = stream.lines.toList();
+      await pumpEventQueue();
+
+      stream.close();
+      await pumpEventQueue();
+
+      expect(await lines, isEmpty);
+    });
+
+    test('a lost connection gives an error and ends the lines', () async {
+      final bytes = Stream<List<int>>.error(Exception('Connection lost'));
+      final stream = makeHomeStream(200, bytes, onClose: () {});
+
+      await expectLater(stream.lines, emitsInOrder([emitsError(isA<NotHome>()), emitsDone]));
+    });
   });
 }
