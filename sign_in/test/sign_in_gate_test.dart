@@ -70,9 +70,10 @@ void main() {
     waitingChanges = 0;
   });
 
-  KevinSignIn makeSignIn() {
+  KevinSignIn makeSignIn({String? serviceName}) {
     final settings = SignInSettings(
       appName: 'Kevin Test',
+      serviceName: serviceName,
       countWaitingChanges: () async => waitingChanges,
     );
     final account = KevinAccount(
@@ -171,6 +172,20 @@ void main() {
     await _openOnPhone(tester, makeSignIn());
 
     expect(find.textContaining('signed in to another Kevin app'), findsOneWidget);
+  });
+
+  testWidgets('says that the server does not have the app yet, until it does', (tester) async {
+    otherApps.answer = BorrowAnswer.lent(lentLogin());
+    http.answer(200, '{}');
+    await _openOnPhone(tester, makeSignIn(serviceName: 'test'));
+    expect(find.textContaining("doesn't have Kevin Test yet"), findsOneWidget);
+
+    http.answer(200, '{"test": "https://test.example.com"}');
+    http.answer(200, '{"email": "alex@example.com"}');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('The app'), findsOneWidget);
   });
 
   testWidgets('signing out closes the open screens and signs out the other apps', (tester) async {

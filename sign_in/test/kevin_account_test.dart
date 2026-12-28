@@ -176,6 +176,16 @@ void main() {
       expect(owners, isEmpty);
     });
 
+    test('says so when the server does not have the service', () async {
+      otherApps.answer = BorrowAnswer.lent(lentLogin());
+      http.answer(200, '{}');
+      expect(await account.borrowLogin(), BorrowResult.noService);
+      expect(account.session, isNull);
+
+      http.answer(502, '<html>');
+      expect(await account.borrowLogin(), BorrowResult.nothing);
+    });
+
     test('says so away from home', () async {
       otherApps.answer = BorrowAnswer.lent(lentLogin());
       http.fail(const NotHome());
