@@ -17,6 +17,7 @@ const kevinApps = [
   'io.github.kevin_the_llm.kevinmail',
   'io.github.kevin_the_llm.kevincalendar',
   'io.github.kevin_the_llm.kevintexts',
+  'io.github.kevin_the_llm.kevintasks',
 ];
 
 /// Longer than the 20 seconds that the other app takes at most.
