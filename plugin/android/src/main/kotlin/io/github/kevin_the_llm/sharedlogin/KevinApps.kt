@@ -10,6 +10,7 @@ internal val KEVIN_APPS = setOf(
     "io.github.kevin_the_llm.kevincalendar",
     "io.github.kevin_the_llm.kevintexts",
     "io.github.kevin_the_llm.kevintasks",
+    "io.github.kevin_the_llm.kevinmaps",
 )
 
 /** The address of an app's [LoginProvider]. */
